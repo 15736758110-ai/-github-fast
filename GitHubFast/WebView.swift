@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import Foundation
+import UIKit
 
 struct WebView: UIViewRepresentable {
     let url: URL
@@ -31,7 +32,7 @@ struct WebView: UIViewRepresentable {
                 document.body.appendChild(s);
             })();
             """
-            uiView.evaluateJavaScript(translateJS)
+            uiView.evaluateJavaScript(translateJS, completionHandler: nil)
         }
     }
     
@@ -67,9 +68,43 @@ struct WebView: UIViewRepresentable {
     }
 }
 
+// 兼容Swift5.0的分享封装
+struct ActivityView: UIViewControllerRepresentable {
+    let fileURL: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+    }
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+struct IPAListView: View {
+    @Environment(\.presentationMode) var presentation
+    func getIPAFiles() -> [URL] {
+        let doc = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let ipaFolder = doc.appendingPathComponent("ipas")
+        return (try? FileManager.default.contentsOfDirectory(at: ipaFolder, includingPropertiesForKeys: nil)) ?? []
+    }
+    var body: some View {
+        NavigationView {
+            List(getIPAFiles(), id: \.self) { file in
+                Button(file.lastPathComponent) {
+                    let vc = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+                    UIApplication.shared.windows.first?.rootViewController?.present(vc, animated: true)
+                }
+            }
+            .navigationTitle("已下载IPA")
+            .navigationBarItems(trailing: Button("关闭"){
+                presentation.wrappedValue.dismiss()
+            })
+        }
+    }
+}
+
 struct ContentView: View {
     @State private var targetURL = URL(string: "https://github.com")!
     @State private var translateOn = false
+    @State private var showIPAList = false
+    
     var body: some View {
         VStack(spacing: 0) {
             HStack {
@@ -77,29 +112,16 @@ struct ContentView: View {
                     translateOn.toggle()
                 }
                 Spacer()
-                NavigationLink("我的IPA") {
-                    IPAListView()
+                Button("我的IPA") {
+                    showIPAList = true
                 }
             }
             .padding()
             .background(Color(.systemGray6))
             WebView(url: targetURL, isTranslated: $translateOn)
         }
-    }
-}
-
-struct IPAListView: View {
-    func getIPAFiles() -> [URL] {
-        let doc = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let ipaFolder = doc.appendingPathComponent("ipas")
-        return (try? FileManager.default.contentsOfDirectory(at: ipaFolder, includingPropertiesForKeys: nil)) ?? []
-    }
-    var body: some View {
-        List(getIPAFiles(), id: \.self) { file in
-            ShareLink(item: file) {
-                Text(file.lastPathComponent)
-            }
+        .sheet(isPresented: $showIPAList) {
+            IPAListView()
         }
-        .navigationTitle("已下载IPA")
     }
 }
