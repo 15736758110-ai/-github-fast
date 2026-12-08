@@ -1,13 +1,19 @@
 import SwiftUI
 
+struct Entry: Identifiable {
+    let id = UUID()
+    let title: String
+    let url: String
+}
+
 struct ContentView: View {
     @State private var targetURL: URL? = URL(string: "https://github.com")
     @State private var input: String = ""
 
-    private let entries: [(title: String, url: String)] = [
-        ("GitHub 首页", "https://github.com"),
-        ("搜索仓库", "https://github.com/search"),
-        ("代理直连页", "https://gh-proxy.com")
+    private let entries: [Entry] = [
+        Entry(title: "GitHub 首页", url: "https://github.com"),
+        Entry(title: "搜索仓库", url: "https://github.com/search"),
+        Entry(title: "代理直连页", url: "https://gh-proxy.com")
     ]
 
     var body: some View {
@@ -28,7 +34,7 @@ struct ContentView: View {
                 .padding(.horizontal)
 
                 HStack {
-                    ForEach(entries, id: \.title) { item in
+                    ForEach(entries) { item in
                         Button(item.title) {
                             targetURL = URL(string: item.url)
                         }
