@@ -37,7 +37,7 @@ struct WebView: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
-        guard let url else { return }
+        guard let url = url else { return }
         webView.load(URLRequest(url: WebView.acceleratedURL(url)))
     }
 }
