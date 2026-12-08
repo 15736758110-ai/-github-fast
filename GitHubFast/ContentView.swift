@@ -9,6 +9,7 @@ struct Entry: Identifiable {
 struct ContentView: View {
     @State private var targetURL: URL? = URL(string: "https://github.com")
     @State private var input: String = ""
+    @State private var translateOn = false
 
     private let entries: [Entry] = [
         Entry(title: "GitHub 首页", url: "https://github.com"),
@@ -40,10 +41,14 @@ struct ContentView: View {
                         }
                         .buttonStyle(.bordered)
                     }
+                    Spacer()
+                    Button(translateOn ? "取消翻译" : "翻译中文") {
+                        translateOn.toggle()
+                    }
                 }
                 .padding(.horizontal)
 
-                WebView(url: $targetURL)
+                WebView(url: $targetURL, isTranslated: $translateOn)
             }
             .navigationTitle("GitHub 加速")
             .navigationBarTitleDisplayMode(.inline)
